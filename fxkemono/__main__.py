@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger("fxkemono")
 
+GITHUB_URL = "https://github.com/seriaati/fxkemono"
 SESSION = web.AppKey("session", aiohttp.ClientSession)
 # Discord gives up on a page after 10 seconds, including the time it needs to load the images
 TIMEOUT = aiohttp.ClientTimeout(total=6)
@@ -48,7 +49,7 @@ async def http_session(app: web.Application) -> AsyncIterator[None]:
 async def redirect_to_kemono(request: web.Request, handler: web.Handler) -> web.StreamResponse:
     """Send browsers, and bots whose embed can't be made, to the same page on Kemono."""
     original = web.HTTPFound(f"{kemono.SITE_URL}{request.rel_url.raw_path_qs}")
-    if request.path == "/robots.txt":
+    if request.path in {"/", "/robots.txt"}:
         return await handler(request)
     if "bot" not in request.headers.get("User-Agent", "").lower():
         raise original
@@ -64,6 +65,11 @@ async def redirect_to_kemono(request: web.Request, handler: web.Handler) -> web.
     except Exception:
         log.exception("Failed to embed %s", request.path)
     raise original
+
+
+@routes.get("/")
+async def root(_: web.Request) -> web.Response:  # ruff: ignore[unused-async] - required by aiohttp
+    raise web.HTTPFound(GITHUB_URL)
 
 
 @routes.get("/robots.txt")
